@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Star Dodge – Mini Browser Game</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #020617;
+      --card: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-strong: rgba(56, 189, 248, 0.45);
+      --good: #22c55e;
+      --danger: #fb7185;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background:
+        radial-gradient(circle at top, #0f172a 0, transparent 55%),
+        radial-gradient(circle at bottom, #020617 0, #000 70%);
+      color: var(--text-main);
+    }
+
+    .glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .glow::before,
+    .glow::after {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 999px;
+      background: radial-gradient(circle, var(--accent-strong), transparent 70%);
+      opacity: 0.4;
+      filter: blur(10px);
+      animation: float 16s infinite alternate ease-in-out;
+    }
+
+    .glow::before {
+      top: -120px;
+      left: -60px;
+    }
+
+    .glow::after {
+      bottom: -160px;
+      right: -40px;
+      animation-delay: -6s;
+    }
+
+    @keyframes float {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(40px, -24px, 0) scale(1.06); }
+    }
+
+    .card {
+      width: 100%;
+      max-width: 620px;
+      border-radius: 24px;
+      padding: 1px;
+      background:
+        linear-gradient(135deg, rgba(148, 163, 184, 0.4), transparent 40%),
+        linear-gradient(225deg, rgba(56, 189, 248, 0.9), rgba(56, 189, 248, 0.2));
+      box-shadow:
+        0 22px 70px rgba(15, 23, 42, 0.95),
+        0 0 70px rgba(56, 189, 248, 0.25);
+    }
+
+    .card-inner {
+      background:
+        radial-gradient(circle at top, rgba(15, 23, 42, 0.9) 0, #020617 60%, #020617 100%);
+      border-radius: 23px;
+      padding: 20px 18px 18px;
+    }
+
+    @media (min-width: 640px) {
+      .card-inner {
+        padding: 22px 22px 20px;
+      }
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 999px;
+      padding: 4px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 650;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .emoji {
+      font-size: 22px;
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.5));
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 320px;
+    }
+
+    .score-panel {
+      text-align: right;
+      font-size: 13px;
+    }
+
+    .label {
+      color: var(--text-muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .score-value {
+      font-size: 18px;
+      font-weight: 650;
+    }
+
+    .best-value {
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    .game-wrapper {
+      margin-top: 12px;
+      border-radius: 18px;
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.9), #020617);
+      padding: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .capsule {
+      border-radius: 999px;
+      padding: 3px 8px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .controls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .key {
+      border-radius: 6px;
+      padding: 1px 5px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      font-size: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-main);
+    }
+
+    .game-area {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      aspect-ratio: 16 / 9;
+      margin: 0 auto;
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at top, rgba(15, 23, 42, 0.8), transparent 60%),
+        radial-gradient(circle at bottom, rgba(15, 23, 42, 0.9), #020617 80%);
+      overflow: hidden;
+      border: 1px solid rgba(15, 23, 42, 0.9);
+      box-shadow: inset 0 0 35px rgba(15, 23, 42, 0.9);
+    }
+
+    .star-field {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(248, 250, 252, 0.16) 0, transparent 50%),
+        radial-gradient(circle at 80% 30%, rgba(56, 189, 248, 0.12) 0, transparent 50%),
+        radial-gradient(circle at 40% 80%, rgba(56, 189, 248, 0.1) 0, transparent 55%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    canvas {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .center-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .message {
+      pointer-events: auto;
+      text-align: center;
+      font-size: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      box-shadow: 0 16px 50px rgba(15, 23, 42, 0.9);
+      max-width: 80%;
+    }
+
+    .message-title {
+      font-weight: 650;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .message-sub {
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .btn {
+      margin-top: 6px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 550;
+      background: linear-gradient(135deg, var(--accent), #22c55e);
+      color: #020617;
+      box-shadow:
+        0 8px 22px rgba(56, 189, 248, 0.45),
+        0 0 18px rgba(56, 189, 248, 0.7);
+      transition: transform 0.09s ease, box-shadow 0.09s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow:
+        0 4px 14px rgba(56, 189, 248, 0.5),
+        0 0 12px rgba(56, 189, 248, 0.5);
+    }
+
+    .footer-text {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .dot-good {
+      color: var(--good);
+    }
+
+    .dot-bad {
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="glow"></div>
+
+  <div class="card">
+    <div class="card-inner">
+      <div class="header">
+        <div class="title-wrap">
+          <div class="badge">
+            <span class="badge-dot"></span>
+            MINI WEB GAME
+          </div>
+          <h1><span class="emoji">⭐</span> Star Dodge</h1>
+          <p class="subtitle">
+            Move your square, collect glowing stars<span class="dot-good"> ●</span> and avoid the red chasers<span class="dot-bad"> ●</span>.
+            How long can you survive?
+          </p>
+        </div>
+        <div class="score-panel">
+          <div class="label">Score</div>
+          <div class="score-value" id="score">0</div>
+          <div class="best-value" id="bestScore">Best: 0</div>
+        </div>
+      </div>
+
+      <div class="game-wrapper">
+        <div class="game-toolbar">
+          <div class="capsule">
+            Level <span id="level">1</span> · Speed <span id="speed">1.0x</span>
+          </div>
+          <div class="controls">
+            <span>Controls:</span>
+            <span class="key">W</span>
+            <span class="key">A</span>
+            <span class="key">S</span>
+            <span class="key">D</span>
+            <span>or</span>
+            <span class="key">←</span>
+            <span class="key">↑</span>
+            <span class="key">↓</span>
+            <span class="key">→</span>
+          </div>
+        </div>
+
+        <div class="game-area">
+          <div class="star-field"></div>
+          <canvas id="gameCanvas"></canvas>
+
+          <div class="center-overlay" id="overlay">
+            <div class="message">
+              <div class="message-title">
+                <span>Tap to begin</span> <span class="emoji">🎮</span>
+              </div>
+              <div class="message-sub">
+                Use <strong>WASD</strong> or <strong>arrow keys</strong> to move.
+                Grab <span class="dot-good">green stars</span>, dodge <span class="dot-bad">red enemies</span>.
+              </div>
+              <button class="btn" id="startBtn">Start Game</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="footer-text">
+          Tip: Stars make enemies faster. High score = good reflexes 🧠✨
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const scoreEl = document.getElementById("score");
+    const bestScoreEl = document.getElementById("bestScore");
+    const levelEl = document.getElementById("level");
+    const speedEl = document.getElementById("speed");
+    const overlay = document.getElementById("overlay");
+    const startBtn = document.getElementById("startBtn");
+
+    let keys = {};
+    window.addEventListener("keydown", (e) => {
+      keys[e.key.toLowerCase()] = true;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        keys[e.key] = true;
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      keys[e.key.toLowerCase()] = false;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        keys[e.key] = false;
+      }
+    });
+
+    function randomRange(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    const gameState = {
+      running: false,
+      score: 0,
+      bestScore: parseInt(localStorage.getItem("starDodgeBest") || "0", 10),
+      level: 1,
+      speedMultiplier: 1,
+      player: {
+        x: 0,
+        y: 0,
+        size: 22,
+        color: "#38bdf8",
+        speed: 3.1,
+      },
+      star: null,
+      enemies: [],
+      lastTime: 0,
+    };
+
+    bestScoreEl.textContent = "Best: " + gameState.bestScore;
+
+    function resetGame() {
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+
+      gameState.score = 0;
+      gameState.level = 1;
+      gameState.speedMultiplier = 1;
+      gameState.player.x = w / 2;
+      gameState.player.y = h / 2;
+
+      gameState.enemies = [];
+      for (let i = 0; i < 3; i++) {
+        gameState.enemies.push(createEnemy(w, h));
+      }
+      gameState.star = createStar(w, h);
+
+      updateHUD();
+    }
+
+    function createStar(w, h) {
+      return {
+        x: randomRange(30, w - 30),
+        y: randomRange(30, h - 30),
+        size: 12,
+        pulse: Math.random() * Math.PI * 2,
+      };
+    }
+
+    function createEnemy(w, h) {
+      const size = randomRange(16, 24);
+      let x, y;
+      const edge = Math.floor(Math.random() * 4);
+      if (edge === 0) { x = 0 - size; y = randomRange(0, h); }
+      else if (edge === 1) { x = w + size; y = randomRange(0, h); }
+      else if (edge === 2) { x = randomRange(0, w); y = 0 - size; }
+      else { x = randomRange(0, w); y = h + size; }
+
+      const angle = Math.atan2(h / 2 - y, w / 2 - x);
+      const baseSpeed = randomRange(1.4, 2.1) * (0.8 + gameState.level * 0.12);
+
+      return {
+        x,
+        y,
+        size,
+        vx: Math.cos(angle) * baseSpeed,
+        vy: Math.sin(angle) * baseSpeed,
+        wobble: Math.random() * Math.PI * 2,
+      };
+    }
+
+    function updateHUD() {
+      scoreEl.textContent = gameState.score;
+      levelEl.textContent = gameState.level;
+      speedEl.textContent = gameState.speedMultiplier.toFixed(1) + "x";
+    }
+
+    function update(dt) {
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+
+      const p = gameState.player;
+      let dx = 0, dy = 0;
+
+      if (keys["w"] || keys["ArrowUp"]) dy -= 1;
+      if (keys["s"] || keys["ArrowDown"]) dy += 1;
+      if (keys["a"] || keys["ArrowLeft"]) dx -= 1;
+      if (keys["d"] || keys["ArrowRight"]) dx += 1;
+
+      if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len; dy /= len;
+        p.x += dx * p.speed * gameState.speedMultiplier;
+        p.y += dy * p.speed * gameState.speedMultiplier;
+      }
+
+      p.x = Math.max(p.size, Math.min(w - p.size, p.x));
+      p.y = Math.max(p.size, Math.min(h - p.size, p.y));
+
+      const star = gameState.star;
+      if (star) {
+        star.pulse += dt * 0.006;
+        const dist = Math.hypot(p.x - star.x, p.y - star.y);
+        if (dist < p.size + star.size) {
+          gameState.score += 10;
+          if (gameState.score > gameState.bestScore) {
+            gameState.bestScore = gameState.score;
+            localStorage.setItem("starDodgeBest", String(gameState.bestScore));
+            bestScoreEl.textContent = "Best: " + gameState.bestScore;
+          }
+
+          if (gameState.score % 30 === 0) {
+            gameState.level++;
+            gameState.speedMultiplier += 0.08;
+            gameState.enemies.push(createEnemy(w, h));
+          } else {
+            gameState.speedMultiplier += 0.02;
+          }
+
+          gameState.star = createStar(w, h);
+          updateHUD();
+        }
+      }
+
+      for (const e of gameState.enemies) {
+        e.wobble += dt * 0.006;
+        const wobbleStrength = 0.4 + gameState.level * 0.03;
+
+        const angleToPlayer = Math.atan2(p.y - e.y, p.x - e.x);
+        const desiredVx = Math.cos(angleToPlayer);
+        const desiredVy = Math.sin(angleToPlayer);
+
+        e.vx += (desiredVx * wobbleStrength - e.vx) * 0.03;
+        e.vy += (desiredVy * wobbleStrength - e.vy) * 0.03;
+
+        e.x += e.vx * gameState.speedMultiplier;
+        e.y += e.vy * gameState.speedMultiplier;
+
+        const dist = Math.hypot(p.x - e.x, p.y - e.y);
+        if (dist < p.size + e.size * 0.7) {
+          endGame();
+          return;
+        }
+      }
+    }
+
+    function draw() {
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+      ctx.clearRect(0, 0, w, h);
+
+      const p = gameState.player;
+      const gradient = ctx.createLinearGradient(p.x - p.size, p.y - p.size, p.x + p.size, p.y + p.size);
+      gradient.addColorStop(0, "#22c55e");
+      gradient.addColorStop(1, "#38bdf8");
+
+      ctx.save();
+      ctx.shadowColor = "rgba(56, 189, 248, 0.6)";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = gradient;
+      const radius = 6;
+      const x = p.x - p.size;
+      const y = p.y - p.size;
+      const width = p.size * 2;
+      const height = p.size * 2;
+      roundedRect(ctx, x, y, width, height, radius);
+      ctx.fill();
+      ctx.restore();
+
+      const star = gameState.star;
+      if (star) {
+        const pulse = 1 + Math.sin(star.pulse) * 0.15;
+
+        ctx.save();
+        ctx.translate(star.x, star.y);
+        ctx.scale(pulse, pulse);
+        ctx.shadowColor = "rgba(34, 197, 94, 0.9)";
+        ctx.shadowBlur = 18;
+
+        ctx.beginPath();
+        ctx.fillStyle = "#22c55e";
+        const spikes = 5;
+        const outerRadius = star.size;
+        const innerRadius = star.size * 0.5;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = (i % 2 === 0) ? outerRadius : innerRadius;
+          const angle = (i * Math.PI) / spikes;
+          ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const e of gameState.enemies) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.shadowColor = "rgba(248, 113, 113, 0.9)";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = "#fb7185";
+        ctx.beginPath();
+        ctx.arc(0, 0, e.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#020617";
+        ctx.beginPath();
+        ctx.arc(-e.size * 0.4, -e.size * 0.2, e.size * 0.25, 0, Math.PI * 2);
+        ctx.arc(e.size * 0.4, -e.size * 0.2, e.size * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-e.size * 0.4, e.size * 0.2);
+        ctx.quadraticCurveTo(0, e.size * 0.9, e.size * 0.4, e.size * 0.2);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#020617";
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function roundedRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function loop(timestamp) {
+      if (!gameState.running) return;
+      const dt = timestamp - gameState.lastTime;
+      gameState.lastTime = timestamp;
+
+      update(dt);
+      draw();
+
+      if (gameState.running) {
+        requestAnimationFrame(loop);
+      }
+    }
+
+    function startGame() {
+      overlay.style.display = "none";
+      gameState.running = true;
+      gameState.lastTime = performance.now();
+      resetGame();
+      requestAnimationFrame(loop);
+    }
+
+    function endGame() {
+      gameState.running = false;
+      overlay.style.display = "flex";
+      const msg = overlay.querySelector(".message");
+      msg.querySelector(".message-title").innerHTML = `<span>Game Over</span> <span class="emoji">💀</span>`;
+      msg.querySelector(".message-sub").innerHTML =
+        `Score: <strong>${gameState.score}</strong> · Best: <strong>${gameState.bestScore}</strong><br/>Press <strong>Start</strong> to try again.`;
+      startBtn.textContent = "Play Again";
+    }
+
+    startBtn.addEventListener("click", () => {
+      startGame();
+    });
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) {
+        startGame();
+      }
+    });
+  </script>
+</body>
+</html>
